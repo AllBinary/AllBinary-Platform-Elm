@@ -90,7 +90,7 @@ jm_get_2 jheap jthis jargs =
                         JR.exec (JR.invoke "add_1" (JR.local "param") [ (JR.local "hashtable") ]), 
                         JR.declare "result" "" (JR.invoke "executeWithCrypt_3" (JR.local "xmlRpcClient") [ (JR.invoke "getRemoteMethod_0" JR.this []), (JR.local "param"), (JR.local "cryptInterface") ]), 
                         JR.exec (JR.invoke "putF_3" (JR.thisField "logUtil") [ (JR.concat (JR.thisField "RESULT") (JR.invoke "toString_0" (JR.local "result") [])), JR.this, (JR.field "GET" (JR.thisField "commonStrings")) ]), 
-                        JR.exec (JR.setField "isOnline" "" JR.this (JR.bool True)), 
+                        JR.exec (JR.setStatic "XmlRpcAbeClient.isOnline" "" (JR.bool True)), 
                         JR.return (JR.local "result") ]) [ ( [ "IOException" ], "e", (JR.run [ 
                         JR.exec (JR.invoke "put_4" (JR.thisField "logUtil") [ (JR.concat (JR.thisField "TRYING_OTHER_SERVERS") (JR.invoke "getStackTrace_1" (JR.callStatic ExceptionUtil.jm_getInstance_0 []) [ (JR.local "e") ])), JR.this, (JR.field "GET" (JR.thisField "commonStrings")), (JR.local "e") ]), 
                         JR.ifElse (JR.map JR.not_ (JR.invoke "startsWith_1" (JR.invoke "getMessage_0" (JR.local "e") []) [ (JR.thisField "HOST_NOT_RESOLVED") ])) (JR.run [ 

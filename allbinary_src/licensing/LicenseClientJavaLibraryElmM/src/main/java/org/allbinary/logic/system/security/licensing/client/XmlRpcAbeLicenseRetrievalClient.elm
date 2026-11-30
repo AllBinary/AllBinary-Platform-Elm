@@ -94,13 +94,13 @@ jm_get_2 jheap jthis jargs =
                             JR.return (JR.invoke "tryAnother_1" JR.this [ (JR.local "anyType") ]) ]) identity, 
                         JR.declare "abeLicenseInterface" "" (JR.new AbeClientLicense.jnew_1 [ (JR.local "resultHashtable") ]), 
                         JR.exec (JR.invoke "putF_3" (JR.thisField "logUtil") [ (JR.concat (JR.field "END" (JR.thisField "commonStrings")) (JR.invoke "toString_0" (JR.local "stringBuffer") [])), JR.this, (JR.field "GET" (JR.thisField "commonStrings")) ]), 
-                        JR.exec (JR.setField "isOnline" "" JR.this (JR.bool True)), 
+                        JR.exec (JR.setStatic "XmlRpcAbeClient.isOnline" "" (JR.bool True)), 
                         JR.return (JR.local "abeLicenseInterface") ]) [ ( [ "IOException" ], "e", (JR.run [ 
                         JR.exec (JR.invoke "put_4" (JR.thisField "logUtil") [ (JR.thisField "EXCEPTION_IN_CLIENT"), JR.this, (JR.field "GET" (JR.thisField "commonStrings")), (JR.local "e") ]), 
                         JR.exec (JR.invoke "putF_3" (JR.thisField "logUtil") [ (JR.concat (JR.thisField "TRYING_OTHER_SERVERS") (JR.invoke "getStackTrace_1" (JR.callStatic ExceptionUtil.jm_getInstance_0 []) [ (JR.local "e") ])), JR.this, (JR.field "GET" (JR.thisField "commonStrings")) ]), 
                         JR.ifElse (JR.map JR.not_ (JR.invoke "startsWith_1" (JR.invoke "getMessage_0" (JR.local "e") []) [ (JR.thisField "HOST_NOT_RESOLVED") ])) (JR.run [ 
                             JR.return (JR.invoke "tryAnother_1" JR.this [ (JR.local "anyType") ]) ]) (JR.run [ 
-                            JR.exec (JR.setField "isOnline" "" JR.this (JR.bool False)), 
+                            JR.exec (JR.setStatic "XmlRpcAbeClient.isOnline" "" (JR.bool False)), 
                             JR.throw (JR.new (JR.newThrowable "Exception" [ "Exception" ]) [ (JR.thisField "HOST_NOT_RESOLVED_MSG") ]) ]) ]) ), ( [ "XmlRpcException" ], "e", (JR.run [ 
                         JR.exec (JR.invoke "put_4" (JR.thisField "logUtil") [ (JR.thisField "SERVER_REPORTED_ERROR"), JR.this, (JR.field "GET" (JR.thisField "commonStrings")), (JR.local "e") ]), 
                         JR.return (JR.invoke "tryAnother_1" JR.this [ (JR.local "anyType") ]) ]) ), ( [ "Exception" ], "e", (JR.run [ 

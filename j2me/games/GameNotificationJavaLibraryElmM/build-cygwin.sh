@@ -41,18 +41,34 @@ cp -R "$source_dir/." "$tree/"
 project="$(mktemp -d /tmp/elmXXXXXX)"
 trap 'rm -rf "$project"' EXIT
 mkdir -p "$project/src"
-# The path in src of the module of a file: its module name with / for each .
-module_path() {
-    local name
-    name="$(sed -n '1,40s/^module \([A-Za-z0-9_.]*\).*/\1/p' "$1" | head -1 | tr -d '\r')"
-    [ -z "$name" ] && name="$(basename "$1" .elm)"
-    echo "${name//.//}.elm"
+# The path in src of the module of a file is its module name with / for each . (the file name without a module line).
+# Done for many files at once in one Cygwin perl (a sed, head, tr, basename, mkdir and cp per file took most of the
+# build): reads file paths, prints each module path, or with a folder copies each file to its module path there in the
+# order of the paths (a later file of the same module replaces an earlier one, like cp did)
+module_paths() {
+    MODULE_TARGET="${1:-}" /usr/bin/perl -e '
+        use File::Basename; use File::Copy; use File::Path qw(make_path);
+        my $target = $ENV{MODULE_TARGET};
+        while (my $file = <STDIN>) {
+            chomp $file;
+            my $name = "";
+            if (open(my $in, "<", $file)) {
+                my $count = 0;
+                while (my $line = <$in>) {
+                    last if ++$count > 40;
+                    if ($line =~ /^module ([A-Za-z0-9_.]*)/) { $name = $1; last; }
+                }
+                close($in);
+            }
+            $name = basename($file, ".elm") if $name eq "";
+            (my $path = $name) =~ s/\./\//g;
+            $path .= ".elm";
+            if ($target eq "") { print "$path\n"; next; }
+            make_path(dirname("$target/$path"));
+            copy($file, "$target/$path") or warn "cp $file $target/$path: $!\n";
+        }'
 }
-while IFS= read -r file; do
-    target="$project/src/$(module_path "$file")"
-    mkdir -p "$(dirname "$target")"
-    cp "$file" "$target"
-done < <(find "$tree" -type f -name '*.elm')
+find "$tree" -type f -name '*.elm' | module_paths "$project/src"
 cat > "$project/elm.json" <<'JSON'
 {
     "type": "application",
@@ -75,9 +91,9 @@ cat > "$project/elm.json" <<'JSON'
 JSON
 cd "$project" || exit 1
 modules=()
-while IFS= read -r file; do
-    modules+=("src/$(module_path "$file")")
-done < <(find "$source_dir" -type f -name '*.elm' | sort)
+while IFS= read -r path; do
+    modules+=("src/$path")
+done < <(find "$source_dir" -type f -name '*.elm' | sort | module_paths)
 echo "Elm modules: ${#modules[@]}"
 if [ "${#modules[@]}" = "0" ]; then
     exit 0
@@ -151,13 +167,26 @@ done < <(ls -t "$repository"/org/allbinary/*Elm/*/*-sources.jar "$repository"/or
 
 # The .elm entries of every jar (jar|entry) in the order of jars, made once when a module is missing
 entries="$object_dir/jar-entries.txt"
+# The entry list of each jar is kept in /tmp/elm-jar-entries under the jar's path, modification time and size (an unzip,
+# grep and sed per jar took tens of seconds), so only a new or changed jar is listed again
+append_jar_entries() {
+    [ "$#" -gt 0 ] || return 0
+    local cache="/tmp/elm-jar-entries"
+    mkdir -p "$cache"
+    find "$@" -maxdepth 0 -printf '%p\t%T@\t%s\n' 2>/dev/null | while IFS=$'\t' read -r jar modified size; do
+        key="${jar////_}"
+        listing="$cache/${key//:/_}_${modified}_$size.txt"
+        if [ ! -f "$listing" ]; then
+            unzip -Z1 "$jar" > "$listing.$$" 2>/dev/null
+            mv "$listing.$$" "$listing"
+        fi
+        printf '%s\t%s\n' "$jar" "$listing"
+    done | awk -F'\t' '{ while ((getline entry < $2) > 0) { if (entry ~ /\.elm$/) print $1 "|" entry } close($2) }' >> "$entries"
+}
 jar_entries() {
     [ -f "$entries" ] && return 0
     : > "$entries"
-    local jar
-    for jar in "${jars[@]}"; do
-        unzip -Z1 "$jar" 2>/dev/null | grep -E '\.elm$' | sed "s|^|$jar\||" >> "$entries"
-    done
+    append_jar_entries "${jars[@]}"
 }
 
 # Modules of a deeper org.allbinary sub-group (org.allbinary.media.image ImageJ2ME, org.allbinary.game.ai) are two or
@@ -167,13 +196,13 @@ deep_loaded=""
 deep_entries() {
     [ -n "$deep_loaded" ] && return 0
     deep_loaded=1
-    local jar
+    local jar deep=()
     while IFS= read -r jar; do
         jars+=("$jar")
-        unzip -Z1 "$jar" 2>/dev/null | grep -E '\.elm$' | sed "s|^|$jar\||" >> "$entries"
+        deep+=("$jar")
     done < <(ls -t "$repository"/org/allbinary/*/*/*Elm/*/*-sources.jar "$repository"/org/allbinary/*/*/*/*Elm/*/*-sources.jar 2>/dev/null)
+    append_jar_entries "${deep[@]}"
 }
-
 # true when every module a module file imports is in the project or in a jar
 imports_found() {
     local module path
